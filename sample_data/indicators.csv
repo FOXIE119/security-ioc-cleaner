@@ -1,0 +1,8 @@
+indicator,type
+ 192.168.1.20 ,ip
+8.8.8.8,ip
+8.8.8.8,ip
+256.1.1.1,ip
+example.com,domain
+ test.example.com ,domain
+44d88612fea8a8f36de82e1278abb02f,md5
