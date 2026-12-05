@@ -13,3 +13,13 @@ abc123,md5
 a9993e364706816aba3e25717850c26c9cd0d89d,sha1
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,sha256
 zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz,md5
+mail.example.com,domain
+invalid..com,domain
+-example.com,domain
+example-.com,domain
+https://example.com/login,url
+http://192.168.1.10/admin,url
+https://example.com:8443/search?q=test,url
+https:///login,url
+example.com/login,url
+http://[2001:db8::1]/status,url
