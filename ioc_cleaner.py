@@ -1,5 +1,6 @@
 import csv
 import ipaddress
+import re
     
 
 def get_ip_version(ip):
@@ -8,6 +9,21 @@ def get_ip_version(ip):
     except ValueError:
         return None
 
+
+def is_valid_hash(indicator, hash_type):
+    hash_lengths = {
+        "md5": 32,
+        "sha1": 40,
+        "sha256": 64
+    }
+
+    expected_length = hash_lengths.get(hash_type)
+
+    if expected_length is None:
+        return False
+    
+    return len(indicator) == expected_length and re.fullmatch(r"[0-9a-fA-F]+", indicator) is not None
+    
 
 with open("sample_data/indicators.csv", "r", newline="") as file:
     reader = csv.DictReader(file)
@@ -35,6 +51,13 @@ with open("sample_data/indicators.csv", "r", newline="") as file:
                     continue
                 else:
                     record['ip_version'] = ip_version
+
+            elif cleaned_type in ["md5", "sha1", "sha256"]:
+                if not is_valid_hash(cleaned_indicator, cleaned_type):
+                    print(f"Invalid indicator: {cleaned_indicator}")
+                    record['error'] = f"Invalid {cleaned_type} hash"
+                    rejected_records.append(record)
+                    continue
 
             accepted_indicators.add(cleaned_indicator)
             accepted_records.append(record)
