@@ -1,13 +1,13 @@
 import csv
 import ipaddress
+    
 
-
-def is_valid_ip(ip):
+def get_ip_version(ip):
     try:
-        ipaddress.ip_address(ip)
-        return True
+        return ipaddress.ip_address(ip).version
     except ValueError:
-        return False
+        return None
+
 
 with open("sample_data/indicators.csv", "r", newline="") as file:
     reader = csv.DictReader(file)
@@ -25,11 +25,16 @@ with open("sample_data/indicators.csv", "r", newline="") as file:
             print(f"Already exists: {cleaned_indicator}")
         else:
             if cleaned_type == "ip":
-                if not is_valid_ip(cleaned_indicator):
+                
+                ip_version = get_ip_version(cleaned_indicator)
+
+                if ip_version is None:
                     print(f"Invalid indicator: {cleaned_indicator}")
                     record['error'] = "Invalid IP address"
                     rejected_records.append(record)
                     continue
+                else:
+                    record['ip_version'] = ip_version
 
             accepted_indicators.add(cleaned_indicator)
             accepted_records.append(record)
@@ -37,7 +42,12 @@ with open("sample_data/indicators.csv", "r", newline="") as file:
 
     print("\nAccepted Indicators:")
     for record in accepted_records:
-        print(f"Indicator: {record['indicator']} | Type: {record['type']}")
+        print(f"Indicator: {record['indicator']} | Type: {record['type']}", end="")
+       
+        if record['type'] == 'ip':
+            print(f" | IPv{record['ip_version']}")
+        else:
+            print()
 
     print("\nRejected Indicators:")
     for record in rejected_records:

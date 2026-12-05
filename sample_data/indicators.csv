@@ -6,3 +6,5 @@ indicator,type
 example.com,domain
  test.example.com ,domain
 44d88612fea8a8f36de82e1278abb02f,md5
+2001:db8::1,ip
+2001:db8::2,ip
