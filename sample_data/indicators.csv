@@ -23,3 +23,14 @@ https://example.com:8443/search?q=test,url
 https:///login,url
 example.com/login,url
 http://[2001:db8::1]/status,url
+Example.COM,domain
+EXAMPLE.com,domain
+EXAMPLE.COM,domain
+D41D8CD98F00B204E9800998ECF8427E,md5
+2001:0DB8:0000:0000:0000:0000:0000:0001,ip
+SHA256,unknown
+,ip
+8.8.8.8,
+something,unknown
+abcdef,sha512
+8.8.8.8

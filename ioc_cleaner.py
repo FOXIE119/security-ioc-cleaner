@@ -80,54 +80,89 @@ def is_valid_url(url):
 with open("sample_data/indicators.csv", "r", newline="") as file:
     reader = csv.DictReader(file)
 
-    accepted_indicators = set()
+    seen_indicators = set()
     accepted_records = []
     rejected_records = []
+    supported_types = {'ip', 'domain', 'url', 'md5', 'sha1', 'sha256'}
 
     for row in reader:
-        cleaned_indicator = row['indicator'].strip()
-        cleaned_type = row['type'].strip()
+        
+        cleaned_type = (row.get('type') or "").strip().lower()
+        cleaned_indicator = (row.get('indicator') or "").strip()
+        
+
+        if cleaned_type in ['domain', 'sha1', 'sha256', 'md5']:
+            cleaned_indicator = cleaned_indicator.lower()
+
+        if cleaned_type == 'ip':
+            try:
+                cleaned_indicator = str(ipaddress.ip_address(cleaned_indicator))
+            except ValueError:
+                pass  # Invalid IP will be handled later in the validation process
+        
         record = {'indicator': cleaned_indicator, 'type': cleaned_type}
 
-        if cleaned_indicator in accepted_indicators:
+        if not cleaned_type:
+            print(f"Empty type found in row: {row}")
+            record['error'] = "Empty type"
+            rejected_records.append(record)
+            continue
+
+        if not cleaned_indicator:
+            print(f"Empty indicator found in row: {row}")
+            record['error'] = "Empty indicator"
+            rejected_records.append(record)
+            continue
+        
+        if cleaned_type not in supported_types:
+            print(f"Unsupported type: {cleaned_type}")
+            record['error'] = "Unsupported type"
+            rejected_records.append(record)
+            continue
+
+        indicator_key = (cleaned_type, cleaned_indicator)
+        
+        if indicator_key in seen_indicators:
             print(f"Already exists: {cleaned_indicator}")
-        else:
-            if cleaned_type == "ip":
-                
-                ip_version = get_ip_version(cleaned_indicator)
+            continue
 
-                if ip_version is None:
-                    print(f"Invalid indicator: {cleaned_indicator}")
-                    record['error'] = "Invalid IP address"
-                    rejected_records.append(record)
-                    continue
-                else:
-                    record['ip_version'] = ip_version
+        seen_indicators.add(indicator_key)
+        
+        if cleaned_type == "ip":
+            ip_version = get_ip_version(cleaned_indicator)
 
-            elif cleaned_type in ["md5", "sha1", "sha256"]:
-                if not is_valid_hash(cleaned_indicator, cleaned_type):
-                    print(f"Invalid indicator: {cleaned_indicator}")
-                    record['error'] = f"Invalid {cleaned_type} hash"
-                    rejected_records.append(record)
-                    continue
+            if ip_version is None:
+                print(f"Invalid indicator: {cleaned_indicator}")
+                record['error'] = "Invalid IP address"
+                rejected_records.append(record)
+                continue
+            else:
+                record['ip_version'] = ip_version
 
-            elif cleaned_type == "domain":
-                if not is_valid_domain(cleaned_indicator):
-                    print(f"Invalid indicator: {cleaned_indicator}")
-                    record['error'] = "Invalid domain"
-                    rejected_records.append(record)
-                    continue
+        elif cleaned_type in ["md5", "sha1", "sha256"]:
+            if not is_valid_hash(cleaned_indicator, cleaned_type):
+                print(f"Invalid indicator: {cleaned_indicator}")
+                record['error'] = f"Invalid {cleaned_type} hash"
+                rejected_records.append(record)
+                continue
 
-            elif cleaned_type == "url":
-                if not is_valid_url(cleaned_indicator):
-                    print(f"Invalid indicator: {cleaned_indicator}")
-                    record['error'] = "Invalid URL"
-                    rejected_records.append(record)
-                    continue
+        elif cleaned_type == "domain":
+            if not is_valid_domain(cleaned_indicator):
+                print(f"Invalid indicator: {cleaned_indicator}")
+                record['error'] = "Invalid domain"
+                rejected_records.append(record)
+                continue
 
-            accepted_indicators.add(cleaned_indicator)
-            accepted_records.append(record)
-            print(f"Indicator: {cleaned_indicator} | Type: {cleaned_type}")
+        elif cleaned_type == "url":
+            if not is_valid_url(cleaned_indicator):
+                print(f"Invalid indicator: {cleaned_indicator}")
+                record['error'] = "Invalid URL"
+                rejected_records.append(record)
+                continue
+
+        
+        accepted_records.append(record)
+        print(f"Indicator: {cleaned_indicator} | Type: {cleaned_type}")
 
     print("\nAccepted Indicators:")
     for record in accepted_records:
@@ -143,5 +178,5 @@ with open("sample_data/indicators.csv", "r", newline="") as file:
         print(f"Indicator: {record['indicator']} | Type: {record['type']} | Error: {record['error']}")
 
     print("\nSummary:")
-    print(f"Accepted indicators: {len(accepted_indicators)}")
+    print(f"Accepted indicators: {len(accepted_records)}")
     print(f"Rejected indicators: {len(rejected_records)}")
