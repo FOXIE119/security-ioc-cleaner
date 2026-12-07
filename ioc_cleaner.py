@@ -2,6 +2,7 @@ import csv
 import ipaddress
 import re
 from urllib.parse import urlsplit
+from pathlib import Path
 
 
 def get_ip_version(ip):
@@ -84,9 +85,13 @@ with open("sample_data/indicators.csv", "r", newline="") as file:
     accepted_records = []
     rejected_records = []
     supported_types = {'ip', 'domain', 'url', 'md5', 'sha1', 'sha256'}
+    total_rows = 0
+    duplicate_count = 0
+    accepted_counts = {type_: 0 for type_ in supported_types}
 
     for row in reader:
-        
+        total_rows += 1
+
         cleaned_type = (row.get('type') or "").strip().lower()
         cleaned_indicator = (row.get('indicator') or "").strip()
         
@@ -123,6 +128,7 @@ with open("sample_data/indicators.csv", "r", newline="") as file:
         indicator_key = (cleaned_type, cleaned_indicator)
         
         if indicator_key in seen_indicators:
+            duplicate_count += 1
             print(f"Already exists: {cleaned_indicator}")
             continue
 
@@ -160,9 +166,31 @@ with open("sample_data/indicators.csv", "r", newline="") as file:
                 rejected_records.append(record)
                 continue
 
-        
         accepted_records.append(record)
+        accepted_counts[cleaned_type] += 1
         print(f"Indicator: {cleaned_indicator} | Type: {cleaned_type}")
+
+
+    output_dir = Path("output")
+    output_dir.mkdir(exist_ok=True)
+    
+    accepted_file_path = output_dir / "accepted_indicators.csv"
+
+    with open(accepted_file_path, "w", newline="") as accepted_file:
+        accepted_fieldnames = ['indicator', 'type', 'ip_version']
+        writer = csv.DictWriter(accepted_file, fieldnames=accepted_fieldnames)
+        writer.writeheader()
+        writer.writerows(accepted_records)
+        print(f"\nAccepted indicators written to {accepted_file_path}")
+
+
+    rejected_file_path = output_dir / "rejected_indicators.csv"
+    with open(rejected_file_path, "w", newline="") as rejected_file:
+        rejected_fieldnames = ['indicator', 'type', 'error']
+        writer = csv.DictWriter(rejected_file, fieldnames=rejected_fieldnames)
+        writer.writeheader()
+        writer.writerows(rejected_records)
+        print(f"Rejected indicators written to {rejected_file_path}")
 
     print("\nAccepted Indicators:")
     for record in accepted_records:
@@ -176,7 +204,19 @@ with open("sample_data/indicators.csv", "r", newline="") as file:
     print("\nRejected Indicators:")
     for record in rejected_records:
         print(f"Indicator: {record['indicator']} | Type: {record['type']} | Error: {record['error']}")
-
+    
     print("\nSummary:")
+    print(f"Total rows processed: {total_rows}")
+    print(f"Duplicate rows found: {duplicate_count}")
     print(f"Accepted indicators: {len(accepted_records)}")
+    print("\nAccepted Counts by Type:")
+    for type_ in sorted(accepted_counts.keys()):
+        print(f"{type_}: {accepted_counts[type_]}")
     print(f"Rejected indicators: {len(rejected_records)}")
+
+    accounted_rows = len(accepted_records) + len(rejected_records) + duplicate_count
+
+    if accounted_rows == total_rows:
+        print("Row accounting verified")
+    else:
+        print("Warning: Row counts do not match")
