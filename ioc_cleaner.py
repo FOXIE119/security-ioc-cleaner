@@ -20,6 +20,9 @@ def is_valid_hash(indicator, hash_type):
         "sha256": 64
     }
 
+    if indicator is None or not isinstance(indicator, str):
+        return False
+    
     expected_length = hash_lengths.get(hash_type)
 
     if expected_length is None:
@@ -29,6 +32,9 @@ def is_valid_hash(indicator, hash_type):
     
 
 def is_valid_domain(domain):
+    if domain is None or not isinstance(domain, str):
+        return False
+    
     if  len(domain) > 253 or "." not in domain:
         return False
 
@@ -48,6 +54,9 @@ def is_valid_domain(domain):
 def is_valid_url(url):
     accepted_schemes = ["http", "https"]
 
+    if url is None or not isinstance(url, str):
+        return False
+    
     if any(char.isspace() for char in url):
         return False
     
@@ -90,6 +99,7 @@ def process_indicators(input_file_path):
         if missing_fields:
             raise ValueError(f"Input CSV file is missing required columns: {missing_fields}")
 
+        # Initialize collections
         seen_indicators = set()
         accepted_records = []
         rejected_records = []
@@ -98,7 +108,6 @@ def process_indicators(input_file_path):
         duplicate_count = 0
         accepted_counts = {type_: 0 for type_ in supported_types}
 
-        # Initialize collections
         for row in reader:
             total_rows += 1
             
